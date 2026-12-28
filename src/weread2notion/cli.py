@@ -39,6 +39,10 @@ WEREAD_SKILL_VERSION = "1.0.6"
 NOTION_VERSION = "2026-03-11"
 BOOKMARK_CALLOUT_ICON = "〰️"
 NOTE_CALLOUT_ICON = "✍️"
+# WeRead notebook entries for MP (公众号) articles carry a pseudo bookId with
+# this prefix. The gateway has no MP endpoints and answers /book/info for them
+# with HTTP 499, so they are skipped instead of aborting the whole sync.
+MP_PSEUDO_BOOK_PREFIX = "MP_WXS_"
 NOTION_TOKEN_PATTERN = re.compile(r"^(secret|ntn)_[A-Za-z0-9_-]{20,}$")
 WEREAD_API_KEY_PATTERN = re.compile(r"^[A-Za-z0-9._~+/=-]{10,}$")
 NOTION_ID_PATTERN = re.compile(
@@ -811,6 +815,9 @@ def sync():
             bookId = book.get("bookId")
             author = book.get("author") or ""
             if not bookId:
+                continue
+            if isinstance(bookId, str) and bookId.startswith(MP_PSEUDO_BOOK_PREFIX):
+                print(f"跳过公众号文章占位条目《{title}》，免费版暂不支持公众号文章同步。")
                 continue
             categories = book.get("categories")
             if categories != None:
